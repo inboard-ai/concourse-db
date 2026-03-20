@@ -1,0 +1,163 @@
+//! Database abstraction traits for the Inboard ecosystem.
+//!
+//! Defines the [`Database`], [`Connection`], [`Rows`], and [`Row`] traits so
+//! that crates like tarmac and helm can be written against a generic database
+//! interface. The default implementation wraps libsql.
+//!
+//! # Example
+//!
+//! ```ignore
+//! use inboard_db::{Connection, Database, params};
+//!
+//! async fn count_users(db: &impl Database) -> Result<i64, inboard_db::Error> {
+//!     let conn = db.connect()?;
+//!     let mut rows = conn.query("SELECT COUNT(*) FROM users", &[]).await?;
+//!     let row = rows.next().await?.unwrap();
+//!     row.get(0)
+//! }
+//! ```
+
+mod value;
+
+use std::sync::Arc;
+
+pub use value::{FromValue, Value};
+
+// ---------------------------------------------------------------------------
+// Error
+// ---------------------------------------------------------------------------
+
+#[derive(Debug, thiserror::Error)]
+pub enum Error {
+    #[error("{0}")]
+    Libsql(#[from] libsql::Error),
+
+    #[error("column type mismatch at index {index}: {message}")]
+    ColumnType { index: usize, message: String },
+}
+
+pub type Result<T> = std::result::Result<T, Error>;
+
+// ---------------------------------------------------------------------------
+// Traits
+// ---------------------------------------------------------------------------
+
+/// A database handle that can create connections. Cheap to clone.
+pub trait Database: Clone + Send + Sync + 'static {
+    /// Create a new connection to the database.
+    fn connect(&self) -> Result<Connection>;
+}
+
+/// A database connection that can execute queries.
+///
+/// This is a concrete type wrapping `libsql::Connection`, not a trait,
+/// because the query interface (params, rows, row) is tightly coupled to
+/// the underlying driver. The [`Database`] trait provides the pluggable
+/// abstraction point.
+pub struct Connection(libsql::Connection);
+
+impl Connection {
+    /// Execute a statement, returning the number of rows affected.
+    pub async fn execute(&self, sql: &str, params: &[Value]) -> Result<u64> {
+        let libsql_params: Vec<libsql::Value> = params.iter().map(Into::into).collect();
+        Ok(self.0.execute(sql, libsql_params).await?)
+    }
+
+    /// Execute a query, returning an iterator over result rows.
+    pub async fn query(&self, sql: &str, params: &[Value]) -> Result<Rows> {
+        let libsql_params: Vec<libsql::Value> = params.iter().map(Into::into).collect();
+        Ok(Rows(self.0.query(sql, libsql_params).await?))
+    }
+
+    /// Execute multiple statements in a batch.
+    pub async fn execute_batch(&self, sql: &str) -> Result<()> {
+        self.0.execute_batch(sql).await?;
+        Ok(())
+    }
+}
+
+/// An iterator over query result rows.
+pub struct Rows(libsql::Rows);
+
+impl Rows {
+    /// Get the next row, or `None` if the result set is exhausted.
+    pub async fn next(&mut self) -> Result<Option<Row>> {
+        Ok(self.0.next().await?.map(Row))
+    }
+}
+
+/// A single row from a query result.
+pub struct Row(libsql::Row);
+
+impl Row {
+    /// Get a column value by index.
+    pub fn get<T: FromValue>(&self, idx: usize) -> Result<T> {
+        T::from_row(&self.0, idx)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// Handle (shared database newtype)
+// ---------------------------------------------------------------------------
+
+/// Shared database handle, cheap to clone.
+///
+/// All crates in the Inboard ecosystem use this type instead of depending
+/// on `libsql::Database` directly.
+#[derive(Clone)]
+pub struct Handle(Arc<libsql::Database>);
+
+impl Handle {
+    /// Create a handle from a libsql Database.
+    pub fn new(db: libsql::Database) -> Self {
+        Handle(Arc::new(db))
+    }
+}
+
+impl Database for Handle {
+    fn connect(&self) -> Result<Connection> {
+        Ok(Connection(self.0.connect()?))
+    }
+}
+
+impl std::ops::Deref for Handle {
+    type Target = libsql::Database;
+    fn deref(&self) -> &libsql::Database {
+        &self.0
+    }
+}
+
+impl From<Arc<libsql::Database>> for Handle {
+    fn from(db: Arc<libsql::Database>) -> Self {
+        Handle(db)
+    }
+}
+
+impl From<Handle> for Arc<libsql::Database> {
+    fn from(h: Handle) -> Self {
+        h.0
+    }
+}
+
+impl std::fmt::Debug for Handle {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_tuple("Handle").field(&"Database(...)").finish()
+    }
+}
+
+// ---------------------------------------------------------------------------
+// params! macro
+// ---------------------------------------------------------------------------
+
+/// Construct a parameter list for a query.
+///
+/// ```ignore
+/// use inboard_db::params;
+/// let p = params!["hello", 42, some_id.to_string()];
+/// ```
+#[macro_export]
+macro_rules! params {
+    ($($val:expr),* $(,)?) => {
+        vec![$($crate::Value::from($val)),*]
+    };
+}

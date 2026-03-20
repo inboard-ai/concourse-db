@@ -1,0 +1,14 @@
+/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/deps/clang_sys-9ac93a1f17ecb36d.d: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/support.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/link.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/macros.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/common.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/dynamic.rs
+
+/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/deps/libclang_sys-9ac93a1f17ecb36d.rlib: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/support.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/link.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/macros.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/common.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/dynamic.rs
+
+/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/deps/libclang_sys-9ac93a1f17ecb36d.rmeta: /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/lib.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/support.rs /Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/link.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/macros.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/common.rs /Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/dynamic.rs
+
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/lib.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/support.rs:
+/Users/andy/.cargo/registry/src/index.crates.io-1949cf8c6b5b557f/clang-sys-1.8.1/src/link.rs:
+/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/macros.rs:
+/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/common.rs:
+/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out/dynamic.rs:
+
+# env-dep:OUT_DIR=/Users/andy/projects/inboard-ai/crates/inboard-db/target/debug/build/clang-sys-b0861ea3fadc5013/out

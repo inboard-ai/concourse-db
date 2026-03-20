@@ -1,0 +1,11 @@
+[package]
+name = "concourse-db"
+description = "Database abstraction for the Concourse ecosystem"
+version = "0.1.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[dependencies]
+libsql = "0.6"
+thiserror = "2"

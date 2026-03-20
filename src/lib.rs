@@ -114,16 +114,16 @@ impl Handle {
     }
 }
 
-impl Database for Handle {
-    fn connect(&self) -> Result<Connection> {
+impl Handle {
+    /// Get a connection from the database.
+    pub fn connect(&self) -> Result<Connection> {
         Ok(Connection(self.0.connect()?))
     }
 }
 
-impl std::ops::Deref for Handle {
-    type Target = libsql::Database;
-    fn deref(&self) -> &libsql::Database {
-        &self.0
+impl Database for Handle {
+    fn connect(&self) -> Result<Connection> {
+        self.connect()
     }
 }
 

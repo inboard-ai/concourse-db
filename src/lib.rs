@@ -71,7 +71,8 @@ impl Connection {
 
     /// Execute multiple statements in a batch.
     pub async fn execute_batch(&self, sql: &str) -> Result<()> {
-        self.0.execute_batch(sql).await?;
+        let mut batch = self.0.execute_batch(sql).await?;
+        while batch.next_stmt_row().is_some() {}
         Ok(())
     }
 }
@@ -152,7 +153,7 @@ impl std::fmt::Debug for Handle {
 /// Construct a parameter list for a query.
 ///
 /// ```ignore
-/// use inboard_db::params;
+/// use concourse_db::params;
 /// let p = params!["hello", 42, some_id.to_string()];
 /// ```
 #[macro_export]
@@ -160,4 +161,32 @@ macro_rules! params {
     ($($val:expr),* $(,)?) => {
         vec![$($crate::Value::from($val)),*]
     };
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn execute_batch_creates_table() {
+        let db = libsql::Builder::new_local(":memory:")
+            .build()
+            .await
+            .unwrap();
+        let handle = Handle::new(db);
+        let conn = handle.connect().unwrap();
+
+        conn.execute_batch("CREATE TABLE test (id TEXT NOT NULL)")
+            .await
+            .unwrap();
+
+        conn.execute("INSERT INTO test (id) VALUES (?1)", &params!["hello"])
+            .await
+            .unwrap();
+
+        let mut rows = conn.query("SELECT id FROM test", &[]).await.unwrap();
+        let row = rows.next().await.unwrap().expect("should have a row");
+        let val: String = row.get(0).unwrap();
+        assert_eq!(val, "hello");
+    }
 }

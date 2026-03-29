@@ -159,7 +159,7 @@ impl std::fmt::Debug for Handle {
 #[macro_export]
 macro_rules! params {
     ($($val:expr),* $(,)?) => {
-        vec![$($crate::Value::from($val)),*]
+        [$($crate::Value::from($val)),*]
     };
 }
 

@@ -17,9 +17,13 @@
 //! }
 //! ```
 
+mod local;
 mod value;
 
+use std::path::Path;
 use std::sync::Arc;
+
+use tokio::sync::OnceCell;
 
 pub use value::{FromValue, Value};
 
@@ -31,6 +35,12 @@ pub use value::{FromValue, Value};
 pub enum Error {
     #[error("{0}")]
     Libsql(#[from] libsql::Error),
+
+    #[error("could not resolve the local database path: {0}")]
+    LocalPath(#[from] std::io::Error),
+
+    #[error("SQLite did not enable WAL on the local database (reported {0:?})")]
+    JournalMode(Option<String>),
 
     #[error("column type mismatch at index {index}: {message}")]
     ColumnType { index: usize, message: String },
@@ -54,24 +64,27 @@ pub trait Database: Clone + Send + Sync + 'static {
 /// because the query interface (params, rows, row) is tightly coupled to
 /// the underlying driver. The [`Database`] trait provides the pluggable
 /// abstraction point.
-pub struct Connection(libsql::Connection);
+pub struct Connection {
+    raw: libsql::Connection,
+    local: Option<OnceCell<()>>,
+}
 
 impl Connection {
     /// Execute a statement, returning the number of rows affected.
     pub async fn execute(&self, sql: &str, params: &[Value]) -> Result<u64> {
         let libsql_params: Vec<libsql::Value> = params.iter().map(Into::into).collect();
-        Ok(self.0.execute(sql, libsql_params).await?)
+        Ok(self.ready().await?.execute(sql, libsql_params).await?)
     }
 
     /// Execute a query, returning an iterator over result rows.
     pub async fn query(&self, sql: &str, params: &[Value]) -> Result<Rows> {
         let libsql_params: Vec<libsql::Value> = params.iter().map(Into::into).collect();
-        Ok(Rows(self.0.query(sql, libsql_params).await?))
+        Ok(Rows(self.ready().await?.query(sql, libsql_params).await?))
     }
 
     /// Execute multiple statements in a batch.
     pub async fn execute_batch(&self, sql: &str) -> Result<()> {
-        let mut batch = self.0.execute_batch(sql).await?;
+        let mut batch = self.ready().await?.execute_batch(sql).await?;
         while batch.next_stmt_row().is_some() {}
         Ok(())
     }
@@ -106,19 +119,25 @@ impl Row {
 /// All crates in the Inboard ecosystem use this type instead of depending
 /// on `libsql::Database` directly.
 #[derive(Clone)]
-pub struct Handle(Arc<libsql::Database>);
+pub struct Handle {
+    db: Arc<libsql::Database>,
+    local: Option<Arc<Path>>,
+}
 
 impl Handle {
-    /// Create a handle from a libsql Database.
+    /// Wrap an in-memory or remote database. Use [`Self::open_local`] for files.
     pub fn new(db: libsql::Database) -> Self {
-        Handle(Arc::new(db))
+        Arc::new(db).into()
     }
 }
 
 impl Handle {
     /// Get a connection from the database.
     pub fn connect(&self) -> Result<Connection> {
-        Ok(Connection(self.0.connect()?))
+        Ok(Connection {
+            raw: self.db.connect()?,
+            local: self.local.as_ref().map(|_| OnceCell::new()),
+        })
     }
 }
 
@@ -130,13 +149,13 @@ impl Database for Handle {
 
 impl From<Arc<libsql::Database>> for Handle {
     fn from(db: Arc<libsql::Database>) -> Self {
-        Handle(db)
+        Self { db, local: None }
     }
 }
 
 impl From<Handle> for Arc<libsql::Database> {
     fn from(h: Handle) -> Self {
-        h.0
+        h.db
     }
 }
 

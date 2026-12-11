@@ -19,6 +19,9 @@
 
 mod local;
 mod value;
+mod writer;
+
+pub use writer::WriteTransaction;
 
 use std::path::Path;
 use std::sync::Arc;
@@ -33,6 +36,9 @@ pub use value::{FromValue, Value};
 
 #[derive(Debug, thiserror::Error)]
 pub enum Error {
+    #[error("database writer busy")]
+    Busy,
+
     #[error("{0}")]
     Libsql(#[from] libsql::Error),
 
@@ -121,6 +127,7 @@ impl Row {
 #[derive(Clone)]
 pub struct Handle {
     db: Arc<libsql::Database>,
+    writer: Arc<writer::Queue>,
     local: Option<Arc<Path>>,
 }
 
@@ -149,7 +156,7 @@ impl Database for Handle {
 
 impl From<Arc<libsql::Database>> for Handle {
     fn from(db: Arc<libsql::Database>) -> Self {
-        Self { db, local: None }
+        Self::from_database(db, None)
     }
 }
 

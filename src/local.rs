@@ -25,10 +25,7 @@ impl Handle {
             }
         }
         let db = libsql::Builder::new_local(&path).build().await?;
-        Ok(Self {
-            db: Arc::new(db),
-            local: Some(path.into()),
-        })
+        Ok(Self::from_database(Arc::new(db), Some(path.into())))
     }
 }
 

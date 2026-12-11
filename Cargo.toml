@@ -7,7 +7,7 @@ license = "MIT"
 publish = false
 
 [dependencies]
-libsql = { git = "https://github.com/veere-ai/libsql.git", rev = "bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0" }
+libsql = { git = "https://github.com/veere-ai/libsql.git", rev = "22b76c8272de5521917e87884554466cfc249175" }
 thiserror = "2"
 tokio = { version = "1", features = ["sync", "time"] }
 

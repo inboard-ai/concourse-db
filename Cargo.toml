@@ -7,8 +7,10 @@ license = "MIT"
 publish = false
 
 [dependencies]
-libsql = "0.6"
+libsql = { git = "https://github.com/veere-ai/libsql.git", rev = "c1b35446a65d9ce7260c4e9b1b41eac18d11e1ac" }
 thiserror = "2"
+tokio = { version = "1", features = ["sync"] }
 
 [dev-dependencies]
+tempfile = "3"
 tokio = { version = "1", features = ["full"] }

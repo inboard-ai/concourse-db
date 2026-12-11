@@ -528,7 +528,7 @@ dependencies = [
 [[package]]
 name = "libsql"
 version = "0.6.0"
-source = "git+https://github.com/veere-ai/libsql.git?rev=bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0#bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0"
+source = "git+https://github.com/veere-ai/libsql.git?rev=22b76c8272de5521917e87884554466cfc249175#22b76c8272de5521917e87884554466cfc249175"
 dependencies = [
  "async-stream",
  "async-trait",
@@ -557,7 +557,7 @@ dependencies = [
 [[package]]
 name = "libsql-ffi"
 version = "0.5.0"
-source = "git+https://github.com/veere-ai/libsql.git?rev=bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0#bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0"
+source = "git+https://github.com/veere-ai/libsql.git?rev=22b76c8272de5521917e87884554466cfc249175#22b76c8272de5521917e87884554466cfc249175"
 dependencies = [
  "bindgen",
  "cc",
@@ -596,7 +596,7 @@ dependencies = [
 [[package]]
 name = "libsql-sys"
 version = "0.8.0"
-source = "git+https://github.com/veere-ai/libsql.git?rev=bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0#bcaca3a53b63e0d8ddd1ac8535655ae49cb401b0"
+source = "git+https://github.com/veere-ai/libsql.git?rev=22b76c8272de5521917e87884554466cfc249175#22b76c8272de5521917e87884554466cfc249175"
 dependencies = [
  "bytes",
  "libsql-ffi",

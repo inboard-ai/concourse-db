@@ -91,6 +91,20 @@ impl Handle {
     where
         E: From<Error>,
     {
+        self.write_then(work, |_| {}).await
+    }
+
+    /// Run a transaction, then publish its committed result before admitting the next writer.
+    /// Publication is synchronous and infallible. Use it only to update local authority
+    /// that another admitted writer must see; perform notifications and I/O after returning.
+    pub async fn write_then<T, E>(
+        &self,
+        work: impl AsyncFnOnce(&WriteTransaction<'_>) -> Result<T, E>,
+        committed: impl FnOnce(&T),
+    ) -> Result<T, E>
+    where
+        E: From<Error>,
+    {
         let deadline = Instant::now() + WAIT;
         let _admitted = self
             .writer
@@ -133,6 +147,7 @@ impl Handle {
                     }
                     return Err(error.into());
                 }
+                committed(&value);
                 Ok(value)
             }
             Err(error) => {

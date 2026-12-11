@@ -100,3 +100,75 @@ async fn independent_file_handles_share_admission_and_other_files_do_not() {
     drop(all);
     assert_eq!(count(&db).await, 0);
 }
+
+#[tokio::test]
+async fn a_queued_writer_observes_the_committed_publication() {
+    use std::sync::atomic::{AtomicI64, Ordering};
+
+    let (_temp, db) = fixture().await;
+    let published = AtomicI64::new(0);
+    let (started, waiting) = oneshot::channel();
+    let (queued, next) = oneshot::channel();
+    let first = db.write_then(
+        async |tx| {
+            tx.execute_batch("INSERT INTO entries VALUES (17)").await?;
+            started.send(()).unwrap();
+            next.await.unwrap();
+            Ok::<_, Error>(17)
+        },
+        |value| {
+            assert_eq!(db.writer.writer.available_permits(), 0);
+            published.store(*value, Ordering::SeqCst);
+        },
+    );
+    let second = async {
+        waiting.await.unwrap();
+        let writer = db.write(async |tx| {
+            let row = tx
+                .query("SELECT value FROM entries", &[])
+                .await?
+                .next()
+                .await?
+                .unwrap();
+            let value = row.get::<i64>(0)?;
+            assert_eq!(value, 17);
+            assert_eq!(published.load(Ordering::SeqCst), value);
+            Ok::<_, Error>(())
+        });
+        tokio::pin!(writer);
+        tokio::select! {
+            biased;
+            early = &mut writer => panic!("second writer finished before first commit: {early:?}"),
+            () = std::future::ready(()) => queued.send(()).unwrap(),
+        }
+        writer.await
+    };
+    let (first, second) = tokio::join!(first, second);
+    assert_eq!(first.unwrap(), 17);
+    second.unwrap();
+}
+
+#[tokio::test]
+async fn a_failed_commit_does_not_publish() {
+    let (_temp, db) = fixture().await;
+    let prepared = std::cell::Cell::new(false);
+    let published = std::cell::Cell::new(false);
+    let result = db
+        .write_then(
+            async |tx| {
+                tx.execute_batch(
+                    "CREATE TABLE parent (id INTEGER PRIMARY KEY);
+                CREATE TABLE child (p REFERENCES parent(id) DEFERRABLE INITIALLY DEFERRED);
+                INSERT INTO child VALUES (1)",
+                )
+                .await?;
+                prepared.set(true);
+                Ok::<_, Error>(())
+            },
+            |()| published.set(true),
+        )
+        .await;
+    assert!(prepared.get());
+    assert!(result.is_err());
+    assert!(!published.get());
+}
